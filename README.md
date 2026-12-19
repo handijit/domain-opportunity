@@ -24,7 +24,7 @@ attachments are the file's. This module keeps what the pipeline adds to it.
   per currency) by source, owner and type, and the lost reasons of a period.
 - **One transaction per step**, nested in the caller's: the opportunity's row and its file's step
   (through the case file service) go together or not at all. **Refusals in ORTAK §10's codes**
-  with the refusal in `details.reason`. No encrypted field (D32).
+  with the refusal in `details.reason`. No encrypted field (ORTAK §9).
 
 ## Table of contents
 
@@ -251,7 +251,7 @@ with provenance, tag and release.
 | ------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
 | `@handijit/*` peers                                                                                                                   | `@handijitcom/*`; the day arithmetic from `@handijitcom/date`                        |
 | Error codes `INVALID_INPUT`, `NOT_FOUND`, `UNKNOWN_STAGE`, `WRONG_STATE`, `NO_STAGE`, `LOST_REASON_REQUIRED`, `LOST_REASON_NOT_FOUND` | ORTAK §10 codes with `details.reason` (see [Errors](#errors)); texts keyed by reason |
-| The applicant funnel's fields: `campaign`, `interest`, `decisionMaker`, `meetingDate`                                                 | Removed (engine document Ek A); the decision maker is a contact role                 |
+| The applicant funnel's fields: `campaign`, `interest`, `decisionMaker`, `meetingDate`                                                 | Removed (not in the engines' scope); the decision maker is a contact role            |
 | Conversion by `campaign`                                                                                                              | Removed; by `source`, `owner`, `type`                                                |
 | Lost reasons in binary label order                                                                                                    | Turkish order (`label_sort`)                                                         |
 | `remove` / `restore` with a version that is not a whole number                                                                        | `INVALID` on `version`                                                               |
