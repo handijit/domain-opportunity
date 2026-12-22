@@ -6,6 +6,20 @@ All notable changes to this package are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-22
+
+### Added
+
+- `moveSubject(type, fromId, toId, reason?)`: when two cards become one, moves contact roles and
+  the opportunities' origins and objects inside the merge's transaction (`SubjectMover`,
+  `SubjectMove`). A person with a role on one opportunity on both cards keeps the kept card's; the
+  other role and its note are added to its note (`merged` counts them).
+
+### Fixed
+
+- A contact role is found by its own contact, so one that moved to another card is still the one a
+  later save changes.
+
 ## [1.0.0] - 2026-12-14
 
 First release under the `@handijitcom` scope: previously `@handijit/domain-opportunity` 0.1.0,

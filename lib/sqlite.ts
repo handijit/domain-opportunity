@@ -13,4 +13,5 @@ export {
 export type { MigrateOpportunityOptions } from "./sqlite/schema";
 export { createOpportunityService } from "./sqlite/service";
 export type { OpportunityServiceOptions } from "./sqlite/service";
+export type { SubjectMove, SubjectMover } from "./sqlite/subject-move";
 export { OPPORTUNITY_TABLES } from "./sqlite/tables";

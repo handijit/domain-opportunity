@@ -35,6 +35,7 @@ attachments are the file's. This module keeps what the pipeline adds to it.
 - [API reference](#api-reference)
 - [Semantics](#semantics)
 - [Errors](#errors)
+- [Merged cards](#merged-cards)
 - [Contributing](#contributing)
 - [Releasing](#releasing)
 - [Migrating from @handijit/domain-opportunity](#migrating-from-handijitdomain-opportunity)
@@ -233,6 +234,27 @@ The service's methods:
 The file's own refusals come as `@handijitcom/domain-case-file`'s `CaseFileError` (a stage's
 conditions, a file linked already) or `@handijitcom/workflow`'s `WorkflowError` (the reopen
 permission, a reason the flow asks for); a stale `version` as data's `VERSION_CONFLICT`.
+
+## Merged cards
+
+When two cards become one, `moveSubject(type, fromId, toId, reason?)` moves contact roles and the
+opportunities' origins and objects. Call it from domain-party's hooks, inside the merge's
+transaction; a merge refused later takes everything back.
+
+```ts
+const party = createPartyStore(data, {
+  onContactMerge: (from, to) => {
+    service.moveSubject("party.contact", from, to);
+  },
+  onAccountMerge: (from, to) => {
+    service.moveSubject("party.account", from, to);
+  },
+});
+```
+
+It answers `{ moved, merged }`; each moved row is journaled and keeps its version. A person with a
+role on one opportunity on both cards keeps the kept card's; the other role and its note are added
+to its note (`merged` counts them).
 
 ## Contributing
 

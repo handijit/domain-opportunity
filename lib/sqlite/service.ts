@@ -49,6 +49,8 @@ import {
   toOpportunity,
 } from "./rows";
 import { OPPORTUNITY_TABLES } from "./tables";
+import { createSubjectMover } from "./subject-move";
+import type { SubjectMover } from "./subject-move";
 
 /** Options of `createOpportunityService`. */
 type OpportunityServiceOptions = {
@@ -119,7 +121,7 @@ const FILE_FIELDS = [
 const createOpportunityService = (
   context: DataContext,
   options: OpportunityServiceOptions
-): OpportunityService => {
+): OpportunityService & SubjectMover => {
   if (typeof options !== "object" || options === null)
     throw new TypeError("opportunity: the service needs its options");
   const given = options.caseFiles as unknown;
@@ -921,6 +923,19 @@ const createOpportunityService = (
       `${opportunityId}|${contact.type}|${contact.id}`
     );
 
+  /**
+   * A contact's role on an opportunity: the live one, else the removed one its derived id names.
+   * One that came over in a merge (`moveSubject`) keeps the id it was made with.
+   */
+  const findRole = (
+    opportunityId: string,
+    contact: RecordRef
+  ): Row | undefined =>
+    roles.list({
+      where: "opportunity_id = ? AND contact_type = ? AND contact_id = ?",
+      params: [opportunityId, contact.type, contact.id],
+    })[0] ?? roles.get(roleId(opportunityId, contact), { deleted: true });
+
   const contacts: OpportunityService["contacts"] = {
     save: (opportunityId, input) =>
       context.transaction(() => {
@@ -933,13 +948,13 @@ const createOpportunityService = (
         reader.done();
         const owner = liveRow(opportunityId);
         const ref = contact as NonNullable<typeof contact>;
-        const id = roleId(owner.id as string, ref);
         const patch: Record<string, unknown> = {
           contact_name: ref.name,
           role,
           ...(note === undefined ? {} : { note }),
         };
-        const existing = roles.get(id, { deleted: true });
+        const existing = findRole(owner.id as string, ref);
+        const id = (existing?.id ?? roleId(owner.id as string, ref)) as string;
         if (existing === undefined)
           return toContactRole(
             roles.insert({
@@ -972,8 +987,8 @@ const createOpportunityService = (
         reader.issue("contact", texts.invalid.required);
       reader.done();
       const owner = liveRow(opportunityId);
-      const row = roles.get(roleId(owner.id as string, ref as RecordRef));
-      if (row !== undefined)
+      const row = findRole(owner.id as string, ref as RecordRef);
+      if (row?.deleted_at === null)
         roles.remove(row.id as string, row.version as number);
     },
   };
@@ -1028,6 +1043,7 @@ const createOpportunityService = (
   };
 
   return {
+    ...createSubjectMover(context),
     lostReasons,
     opportunities: {
       save,
