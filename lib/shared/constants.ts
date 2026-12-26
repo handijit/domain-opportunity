@@ -52,6 +52,7 @@ const LIMITS = Object.freeze({
   reason: 300,
   userId: 128,
   search: 300,
+  contactSource: 200,
 } as const);
 
 export {

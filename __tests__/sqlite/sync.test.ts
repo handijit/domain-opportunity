@@ -60,7 +60,7 @@ describe("sync between two files", () => {
   test("migrates an empty database to the module's tables, once", () => {
     const { db } = createWorld();
     expect(db.prepare("SELECT version FROM opportunity_schema").get()).toEqual({
-      version: 1,
+      version: 2,
     });
     db.close();
   });

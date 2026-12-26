@@ -396,8 +396,16 @@ type OpportunityService = {
     defer: (id: string, options: DeferOptions) => Opportunity;
     /** The timer: deferred ones whose reopening day has come back to an open stage, once. */
     reopenDue: (options?: { today?: string; limit?: number }) => ReopenRun;
-    /** Records a contact (`son temas`); an older moment than the last one changes nothing. */
-    recordContact: (id: string, at?: string) => Opportunity;
+    /**
+     * Records a contact (`son temas`): the last contact is the latest one recorded. `source` names
+     * what recorded it (an activity's id, a stage), so that `takeBackContact` finds it.
+     */
+    recordContact: (id: string, at?: string, source?: string) => Opportunity;
+    /**
+     * Takes back the contact `source` recorded last: the last contact is then the latest one left,
+     * or null. A contact recorded since stays. Without one of that source nothing changes.
+     */
+    takeBackContact: (id: string, source: string) => Opportunity;
     remove: (id: string, version: number) => Opportunity;
     restore: (id: string, version: number) => Opportunity;
   };

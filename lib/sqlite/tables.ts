@@ -57,10 +57,11 @@ const opportunity = defineTable({
     won_amount: { type: "integer", nullable: true, scale: "kurus" },
     won_currency: { type: "text", nullable: true },
     file_version: { type: "integer" },
+    contact_log: { type: "json" },
   },
   search: ["source"],
   description:
-    "An opportunity (`fırsat`): its case file (one opportunity per file), source, the record it came from, location and object, the expected amount in the currency's minor unit, the decision day, the last contact, the deferral to an application period with its reopening day and the period it was reopened for (the timer's one-time key), the lost reason with a note, the won amount (`ciro`) with its currency while it is won, and the file's version its last write left (so every write raises the opportunity's version).",
+    "An opportunity (`fırsat`): its case file (one opportunity per file), source, the record it came from, location and object, the expected amount in the currency's minor unit, the decision day, the last contact, the deferral to an application period with its reopening day and the period it was reopened for (the timer's one-time key), the lost reason with a note, the won amount (`ciro`) with its currency while it is won, the file's version its last write left (so every write raises the opportunity's version), and the contacts recorded on it with what recorded each (`[{ at, source }]`), of which the last contact is the latest.",
 });
 
 const contactRole = defineTable({

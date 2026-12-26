@@ -52,6 +52,9 @@ import { OPPORTUNITY_TABLES } from "./tables";
 import { createSubjectMover } from "./subject-move";
 import type { SubjectMover } from "./subject-move";
 
+/** A contact of an opportunity's `contact_log`: its moment and what recorded it. */
+type RecordedContact = { readonly at: string; readonly source: string | null };
+
 /** Options of `createOpportunityService`. */
 type OpportunityServiceOptions = {
   /**
@@ -871,21 +874,62 @@ const createOpportunityService = (
     return run;
   };
 
-  const recordContact: OpportunityService["opportunities"]["recordContact"] = (
-    id,
-    at
-  ) => {
-    const reader = readInput({ at }, texts, ["at"]);
-    const moment = reader.instant("at") ?? context.now();
-    reader.done();
-    const row = liveRow(id);
+  /** The contacts recorded on a row; the last one of an older version is known by its day alone. */
+  const contactsOf = (row: Row): RecordedContact[] => {
+    const log = JSON.parse(row.contact_log as string) as RecordedContact[];
     const last = textOrNull(row.last_contact_at);
-    if (last === null || Date.parse(moment) > Date.parse(last))
-      opportunities.update(row.id as string, row.version as number, {
-        last_contact_at: new Date(Date.parse(moment)).toISOString(),
-      });
+    return last === null || log.some(({ at }) => at === last)
+      ? log
+      : [{ at: last, source: null }, ...log];
+  };
+
+  const keepContacts = (
+    row: Row,
+    log: readonly RecordedContact[]
+  ): Opportunity => {
+    opportunities.update(row.id as string, row.version as number, {
+      contact_log: JSON.stringify(log),
+      last_contact_at:
+        log
+          .map(({ at }) => at)
+          .sort()
+          .at(-1) ?? null,
+    });
     return viewOf(row.id as string);
   };
+
+  const recordContact: OpportunityService["opportunities"]["recordContact"] = (
+    id,
+    at,
+    source
+  ) => {
+    const reader = readInput({ at, source }, texts, ["at", "source"]);
+    const moment = reader.instant("at") ?? context.now();
+    const by = reader.text("source", LIMITS.contactSource) || null;
+    reader.done();
+    const row = liveRow(id);
+    const contact = {
+      at: new Date(Date.parse(moment)).toISOString(),
+      source: by,
+    };
+    const log = contactsOf(row);
+    return log.some((one) => one.at === contact.at && one.source === by)
+      ? viewOf(row.id as string)
+      : keepContacts(row, [...log, contact]);
+  };
+
+  const takeBackContact: OpportunityService["opportunities"]["takeBackContact"] =
+    (id, source) => {
+      const reader = readInput({ source }, texts, ["source"]);
+      const by = reader.text("source", LIMITS.contactSource, true);
+      reader.done();
+      const row = liveRow(id);
+      const log = contactsOf(row);
+      const index = log.findLastIndex((one) => one.source === by);
+      return index === -1
+        ? viewOf(row.id as string)
+        : keepContacts(row, log.toSpliced(index, 1));
+    };
 
   const remove: OpportunityService["opportunities"]["remove"] = (id, version) =>
     context.transaction(() => {
@@ -1056,6 +1100,7 @@ const createOpportunityService = (
       defer,
       reopenDue,
       recordContact,
+      takeBackContact,
       remove,
       restore,
     },

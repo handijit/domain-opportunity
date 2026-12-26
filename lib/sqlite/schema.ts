@@ -106,9 +106,19 @@ CREATE INDEX opportunity_contact_role_contact_idx
   ON opportunity_contact_role (contact_type, contact_id) WHERE deleted_at IS NULL;
 `;
 
+/**
+ * Version 2: the contacts recorded on an opportunity, so that one taken back gives the last contact
+ * its earlier day again. One recorded before this step is known by `last_contact_at` alone.
+ */
+const CONTACT_LOG_SQL = `
+ALTER TABLE opportunity_opportunity ADD COLUMN contact_log TEXT NOT NULL DEFAULT '[]'
+  CHECK (json_valid(contact_log));
+`;
+
 /** The steps, in order: step `n` takes the tables from version `n - 1` to `n`. */
 const OPPORTUNITY_SCHEMA_STEPS: readonly ModuleStep[] = Object.freeze([
   OPPORTUNITY_SCHEMA_SQL,
+  CONTACT_LOG_SQL,
 ]);
 
 /** The version this package's service expects. */

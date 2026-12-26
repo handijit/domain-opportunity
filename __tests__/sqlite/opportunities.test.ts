@@ -343,7 +343,7 @@ describe("opportunities.remove and restore", () => {
 });
 
 describe("opportunities.recordContact", () => {
-  test("keeps the latest contact; an older one changes nothing", () => {
+  test("keeps the latest contact; an older one leaves it", () => {
     const { service } = createWorld();
     const made = service.opportunities.save(fromRequest());
     const first = service.opportunities.recordContact(made.id);
@@ -359,10 +359,94 @@ describe("opportunities.recordContact", () => {
     });
     expect(
       service.opportunities.recordContact(made.id, "2026-11-15T09:30:00.000Z")
-    ).toMatchObject({ lastContactAt: "2026-11-20T09:30:00.000Z", version: 3 });
+    ).toMatchObject({ lastContactAt: "2026-11-20T09:30:00.000Z", version: 4 });
+    // The same one again is no other contact.
+    expect(
+      service.opportunities.recordContact(made.id, "2026-11-15T09:30:00.000Z")
+        .version
+    ).toBe(4);
     expect(
       fieldsOf(() => service.opportunities.recordContact(made.id, "dün"))
     ).toEqual({ at: "Geçerli bir an değil." });
+  });
+});
+
+describe("opportunities.takeBackContact", () => {
+  const FIRST = "2026-11-15T09:30:00.000Z";
+  const MARK = "2026-11-18T09:30:00.000Z";
+  const LATER = "2026-11-20T09:30:00.000Z";
+
+  test("gives the last contact its earlier moment again, or none", () => {
+    const { service } = createWorld();
+    const { opportunities } = service;
+    const { id } = opportunities.save(fromRequest());
+    opportunities.recordContact(id, MARK, "stage");
+    expect(opportunities.takeBackContact(id, "stage")).toMatchObject({
+      lastContactAt: null,
+      version: 3,
+    });
+    opportunities.recordContact(id, FIRST, "call");
+    opportunities.recordContact(id, MARK, "stage");
+    expect(opportunities.takeBackContact(id, "stage").lastContactAt).toBe(
+      FIRST
+    );
+  });
+
+  test("keeps a contact recorded since, and takes back one mark at a time", () => {
+    const { service } = createWorld();
+    const { opportunities } = service;
+    const { id } = opportunities.save(fromRequest());
+    opportunities.recordContact(id, FIRST, "stage");
+    opportunities.recordContact(id, MARK, "stage");
+    opportunities.recordContact(id, LATER, "call");
+    const back = opportunities.takeBackContact(id, "stage");
+    expect(back.lastContactAt).toBe(LATER);
+    // The mark is gone though it was not the last one: nothing brings its day back.
+    expect(opportunities.takeBackContact(id, "call").lastContactAt).toBe(FIRST);
+    expect(opportunities.takeBackContact(id, "stage").lastContactAt).toBeNull();
+    // Nothing of that source is left: nothing is written.
+    const { version } = opportunities.get(id)!;
+    expect(opportunities.takeBackContact(id, "stage").version).toBe(version);
+  });
+
+  test("goes back with the rest of the work when that fails", () => {
+    const { data, service } = createWorld();
+    const { opportunities } = service;
+    const { id } = opportunities.save(fromRequest());
+    opportunities.recordContact(id, MARK, "stage");
+    expect(() =>
+      data.transaction(() => {
+        opportunities.takeBackContact(id, "stage");
+        throw new Error("the stage did not move");
+      })
+    ).toThrow("the stage did not move");
+    expect(opportunities.get(id)?.lastContactAt).toBe(MARK);
+  });
+
+  test("a contact of before the contacts were kept is the one gone back to", () => {
+    const { db, service } = createWorld();
+    const { opportunities } = service;
+    const { id } = opportunities.save(fromRequest());
+    db.prepare("UPDATE opportunity_opportunity SET last_contact_at = ?").run(
+      FIRST
+    );
+    opportunities.recordContact(id, MARK, "stage");
+    expect(opportunities.takeBackContact(id, "stage").lastContactAt).toBe(
+      FIRST
+    );
+  });
+
+  test("asks which contact, of an opportunity that is there", () => {
+    const { service } = createWorld();
+    const { opportunities } = service;
+    const { id } = opportunities.save(fromRequest());
+    for (const source of [undefined, " "])
+      expect(
+        fieldsOf(() => opportunities.takeBackContact(id, source as string))
+      ).toEqual({ source: "Bu alan zorunlu." });
+    expect(
+      refusal(() => opportunities.takeBackContact("x", "stage")).code
+    ).toBe("NOT_FOUND");
   });
 });
 

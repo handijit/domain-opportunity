@@ -193,7 +193,7 @@ The service's methods:
   `markLost(id, { reason, note, stage, version })`,
   `win(id, { target, stage, version, copyAttachments, amount, currency })`,
   `defer(id, { period, periodStart, leadDays, reopenDate, stage, reopenStage, version })`,
-  `reopenDue({ today, limit })`, `recordContact(id, at)`, `remove(id, version)`, `restore(id, version)`.
+  `reopenDue({ today, limit })`, `recordContact(id, at, source)`, `takeBackContact(id, source)`, `remove(id, version)`, `restore(id, version)`.
 - `contacts`: `save(opportunityId, { contact, role, note })`, `list(opportunityId)`, `remove(opportunityId, contact)`.
 - `board(type, query)`: the case file board, a card per opportunity with its source, amount,
   decision day and last contact.

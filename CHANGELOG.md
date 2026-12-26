@@ -6,6 +6,16 @@ All notable changes to this package are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.1.1] - 2026-12-26
+
+### Fixed
+
+- A contact that is taken back gives `lastContactAt` its earlier moment again, or none:
+  `takeBackContact(id, source)` takes back what `recordContact(id, at, source)` recorded last under
+  that name. The last contact is then the latest one left, so one recorded since stays. The contacts
+  are kept on the opportunity (`contact_log`, schema step 2); the last contact of an existing
+  opportunity stays as it is and counts as one of them.
+
 ## [1.1.0] - 2026-12-22
 
 ### Added

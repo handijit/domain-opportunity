@@ -19,12 +19,12 @@ describe("migrateOpportunitySchema", () => {
     const db = new DatabaseSync(":memory:");
     migrateDataTables(db);
     expect(opportunitySchemaVersion(db)).toBe(0);
-    expect(migrateOpportunitySchema(db)).toEqual({ from: 0, to: 1 });
+    expect(migrateOpportunitySchema(db)).toEqual({ from: 0, to: 2 });
     expect(
       migrateOpportunitySchema(db, { transaction: (work) => work() })
     ).toEqual({
-      from: 1,
-      to: 1,
+      from: 2,
+      to: 2,
     });
     expect(opportunitySchemaVersion(db)).toBe(OPPORTUNITY_SCHEMA_VERSION);
     const tables = (
@@ -55,8 +55,9 @@ describe("migrateOpportunitySchema", () => {
     expect(OPPORTUNITY_TABLES.lostReason.columns.code?.businessKey).toBe(true);
   });
 
-  test("is one step, and the module an engine's chain takes runs after casefile", () => {
-    expect(OPPORTUNITY_SCHEMA_STEPS).toEqual([OPPORTUNITY_SCHEMA_SQL]);
+  test("step 1 is as released, and the module an engine's chain takes runs after casefile", () => {
+    expect(OPPORTUNITY_SCHEMA_STEPS).toHaveLength(2);
+    expect(OPPORTUNITY_SCHEMA_STEPS[0]).toBe(OPPORTUNITY_SCHEMA_SQL);
     expect(OPPORTUNITY_MODULE).toEqual({
       name: "opportunity",
       layer: "domain",
